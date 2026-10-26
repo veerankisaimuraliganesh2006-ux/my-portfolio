@@ -87,7 +87,7 @@ if (databaseError) {
         </h1>
 
         <p className="visitor-description">
-          Enter your details to continue to Sai Murali Ganesh's
+          Enter your details to open my
           portfolio.
         </p>
 
@@ -145,7 +145,7 @@ if (databaseError) {
           )}
 
           <button type="submit" disabled={loading || !consent}>
-            {loading ? "Registering..." : "Continue to Portfolio →"}
+            {loading ? "Registering..." : "Let's Open It Rey →"}
           </button>
         </form>
 
