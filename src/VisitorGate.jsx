@@ -1,3 +1,4 @@
+npm run dev
 import { useState } from "react";
 import { supabase } from "./supabaseClient";
 import "./VisitorGate.css";
@@ -16,58 +17,74 @@ export default function VisitorGate({ onSuccess }) {
     const visitorName = name.trim();
     const visitorMobile = mobile.trim();
 
+    // Validate name
     if (visitorName.length < 2) {
       setError("Please enter your full name.");
       return;
     }
 
+    // Validate mobile number
     if (!/^[0-9]{10}$/.test(visitorMobile)) {
       setError("Enter a valid 10-digit Indian mobile number.");
       return;
     }
 
+    // Validate consent
     if (!consent) {
       setError("Please accept the privacy notice.");
-      return;
-    }
-
-    if (!supabase) {
-      setError(
-        "Database configuration is missing. Please contact the portfolio owner."
-      );
-      console.error("Supabase client is not configured.");
       return;
     }
 
     setLoading(true);
 
     try {
-     const { error: databaseError } = await supabase
-  .from("visitor_logs")
-  .insert({
-    visitor_name: visitorName.trim(),
-    mobile_number: visitorMobile.trim(),
-    consent_given: true,
-  });
+      // Insert visitor details into Supabase
+      const { error: databaseError } = await supabase
+        .from("visitor_logs")
+        .insert([
+          {
+            visitor_name: visitorName,
+            mobile_number: visitorMobile,
+            consent_given: true,
+          },
+        ]);
 
-if (databaseError) {
-  console.error("Supabase registration error:", databaseError);
-  setError(databaseError.message);
-  return;
-}
+      if (databaseError) {
+        console.error("Supabase Database Error:", databaseError);
 
+        if (databaseError.code === "42501") {
+          setError(
+            "Database permission denied. Please check Supabase RLS policies."
+          );
+        } else {
+          setError(
+            databaseError.message || "Unable to save visitor details."
+          );
+        }
+
+        return;
+      }
+
+      // Registration successful
       console.log("Visitor registration successful.");
 
       sessionStorage.setItem("visitorRegistered", "true");
 
       onSuccess();
-    } catch (err) {
-      console.error("Registration failed:", err);
 
-      setError(
-        err?.message ||
-          "Registration failed. Please check your database settings and try again."
-      );
+    } catch (err) {
+      console.error("Registration Error:", err);
+
+      if (err instanceof TypeError) {
+        setError(
+          "Unable to connect to Supabase. Please check your internet connection."
+        );
+      } else {
+        setError(
+          err?.message || "Something went wrong. Please try again."
+        );
+      }
+
     } finally {
       setLoading(false);
     }
@@ -76,9 +93,12 @@ if (databaseError) {
   return (
     <main className="visitor-page">
       <div className="visitor-card">
+
         <div className="visitor-logo">VSMG</div>
 
-        <p className="visitor-label">WELCOME TO MY PORTFOLIO</p>
+        <p className="visitor-label">
+          WELCOME TO MY PORTFOLIO
+        </p>
 
         <h1>
           Before we begin,
@@ -87,12 +107,14 @@ if (databaseError) {
         </h1>
 
         <p className="visitor-description">
-          Enter your details to open my
-          portfolio.
+          Enter your details to open my portfolio.
         </p>
 
         <form onSubmit={handleSubmit}>
-          <label htmlFor="visitor-name">Full Name</label>
+
+          <label htmlFor="visitor-name">
+            Full Name
+          </label>
 
           <input
             id="visitor-name"
@@ -105,7 +127,9 @@ if (databaseError) {
             required
           />
 
-          <label htmlFor="visitor-mobile">Mobile Number</label>
+          <label htmlFor="visitor-mobile">
+            Mobile Number
+          </label>
 
           <div className="visitor-phone">
             <span>+91</span>
@@ -116,7 +140,9 @@ if (databaseError) {
               placeholder="10-digit mobile number"
               value={mobile}
               onChange={(e) =>
-                setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))
+                setMobile(
+                  e.target.value.replace(/\D/g, "").slice(0, 10)
+                )
               }
               inputMode="numeric"
               autoComplete="tel-national"
@@ -144,14 +170,21 @@ if (databaseError) {
             </p>
           )}
 
-          <button type="submit" disabled={loading || !consent}>
-            {loading ? "Registering..." : "Let's Open It Rey →"}
+          <button
+            type="submit"
+            disabled={loading || !consent}
+          >
+            {loading
+              ? "Registering..."
+              : "Let's Open It Rey →"}
           </button>
+
         </form>
 
         <p className="visitor-privacy">
           Your details will not be displayed publicly.
         </p>
+
       </div>
     </main>
   );
